@@ -3,14 +3,15 @@ const options=(a,k)=>join(a,(x,i)=>`<option value="${i}" ${i===k?'selected':''}>
 function setup(pool=false){
 const ids=activeIds()
 if(ids.length<2)return view('<h2>Minimaal twee actieve spelers nodig</h2>'+btn('Spelers beheren','people()','gold'))
-view(`<h1>${pool?'Nieuwe poule':'Nieuwe wedstrijd'}</h1><div class="panel">${pool?`Naam<input id="pn" maxlength="48" value="Dartavond ${new Date().toLocaleDateString('nl-NL')}"><div class="grid">${join(db.p,(x,i)=>!ids.includes(i)?'':`<label><input type="checkbox" checked value="${i}">${esc(x)}</label>`)}</div><p>Iedereen speelt één keer tegen elkaar.</p>`:`<div class="grid">${join([0,1],i=>`<label>Speler ${i+1}<select id="p${i}">${join(ids,(id,k)=>`<option value="${id}" ${k===i?'selected':''}>${nameOf(id)}</option>`)}</select></label>`)}</div>`}<div class="grid">${join(['Sets','Legs per set'],(x,i)=>`<label>${x}<select id="f${i}">${join([1,3,5,7,9,11,13,15,17,19,21],n=>`<option value="${n}" ${n===(i?5:1)?'selected':''}>${!i&&n===1?'Alleen legs':'Best of '+n}</option>`)}</select></label>`)}</div>${btn(pool?'Schema maken':'Kies wie begint →','create('+pool+')','gold wide')}</div>${btn('Speler toevoegen','people()','plain')}`)}
+view(`<h1>${pool?'Nieuwe poule':'Nieuwe wedstrijd'}</h1><div class="panel">${pool?`Naam<input id="pn" maxlength="48" value="Dartavond ${new Date().toLocaleDateString('nl-NL')}"><div class="grid">${join(db.p,(x,i)=>!ids.includes(i)?'':`<label><input type="checkbox" onchange="previewPool()" checked value="${i}">${esc(x)}</label>`)}</div><label style="display:block;margin-top:16px">Competitievorm<select id="meetings" onchange="previewPool()"><option value="1">Enkel · 1× tegen elkaar</option><option value="2">Thuis &amp; uit · 2× tegen elkaar</option></select></label><p id="poolSize" aria-live="polite">${poolSize(ids.length,1)}</p>`:`<div class="grid">${join([0,1],i=>`<label>Speler ${i+1}<select id="p${i}">${join(ids,(id,k)=>`<option value="${id}" ${k===i?'selected':''}>${nameOf(id)}</option>`)}</select></label>`)}</div>`}<div class="grid">${join(['Sets','Legs per set'],(x,i)=>`<label>${x}<select id="f${i}">${join([1,3,5,7,9,11,13,15,17,19,21],n=>`<option value="${n}" ${n===(i?5:1)?'selected':''}>${!i&&n===1?'Alleen legs':'Best of '+n}</option>`)}</select></label>`)}</div>${btn(pool?'Schema maken':'Kies wie begint →','create('+pool+')','gold wide')}</div>${btn('Speler toevoegen','people()','plain')}`)}
 let draft
 function create(pool){let s=+$('#f0').value,l=+$('#f1').value
 if(!pool){let p=[+$('#p0').value,+$('#p1').value];if(p[0]===p[1])return alert('Kies twee verschillende spelers.');draft={s,l,p,a:[]};return choose(-1)}
 let p=[...document.querySelectorAll('input:checked')].map(e=>+e.value),n=$('#pn').value.trim()
 if(!n||p.length<2)return alert('Vul de naam in en kies minstens twee spelers.')
-let t=db.t.push({p,n,l,s})-1,q=p.slice();if(q.length%2)q.push(null)
-for(let k=1;k<q.length;k++){for(let j=0;j<q.length/2;j++){let duo=[q[j],q[q.length-1-j]];if(!duo.includes(null))db.m.push({p:duo,t,l,s,a:[],round:k})}q.splice(1,0,q.pop())}
+const meetings=$('#meetings').value==='2'?2:1
+const t=db.t.push({p,n,l,s,meetings})-1
+for(const fixture of schedule(p,meetings))db.m.push({...fixture,t,l,s,a:[]})
 save();poolView(t)}
 function choose(j){let m=j<0?draft:db.m[j];modal('<h2>Wie begint?</h2>'+join(m.p,(x,i)=>btn(nameOf(x),'begin('+j+','+i+')','gold wide'))+'<p>Daarna om en om, ook over de setgrens.</p>')}
 function begin(j,i){if(j<0){j=db.m.findIndex(m=>m.t==null&&!m.a.length);if(j<0)j=db.m.push(draft)-1;else db.m[j]=draft}db.m[j].first=i;save();page=0;play(j)}
