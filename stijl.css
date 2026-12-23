@@ -11,3 +11,15 @@ h1,.panel,.line span{overflow-wrap:anywhere}
 .profileHead{padding:18px 0 0}
 .profileHead h1{margin-top:5px}
 .panel .grid>div{min-width:0}
+.champ{background:linear-gradient(115deg,#14543f,#102c24);padding:20px;border-radius:16px;border-left:4px solid var(--gold);overflow-wrap:anywhere}
+.champ h2{margin:6px 0 0}
+.awards{margin-top:15px}
+.awards .tile{padding:12px;overflow-wrap:anywhere}
+.awards .recordValue{margin:4px 0}
+.trends h2{margin-top:3px}
+.trends select{padding:12px 6px;font-size:15px}
+.trendPlot{width:100%;display:block;cursor:crosshair;fill:#c4d6ce;font:11px system-ui}
+.trends .bar{margin-bottom:4px}
+.trends input{padding:0;accent-color:var(--gold);margin:7px 0}
+#selectedGame b{white-space:nowrap;color:var(--gold)}
+@media(max-width:385px){.trends,.awards .tile{padding:9px}.trends select{font-size:13px}.awards .recordValue{font-size:18px}}

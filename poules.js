@@ -10,5 +10,48 @@ let winners=a.every(z=>z.g===a.length-1)?a.filter(z=>!cmp(z,a[0])).map(z=>z.x):[
 return {p,a,winners,list,diff}}
 function poolView(t){
 const {p,a,winners,list,diff}=standings(t,true)
-view(`<span class="tag">${title(p)}</span><h1>${esc(p.n)}</h1>${winners.length?'<h3>Winnaar(s) · '+winners.map(nameOf).join(' & ')+'</h3>':''}<table><thead><tr><th>Speler<th>G<th>W<th>Legs<th>Saldo<th>Ptn</thead><tbody>${join(a,z=>`<tr><td>${nameOf(z.x)}<td>${z.g}<td>${z.w}<td>${z.l}–${z.b}<td>${diff(z)}<td>${2*z.w}</tr>`)}</tbody></table><p>2 punten per winst. Daarna legsaldo en onderlinge zeges. Bij volledige gelijkstand delen spelers de plek.</p>${list}${btn('Toernooi verwijderen','removePool('+t+')','danger wide')}`,'pools()')}
+view(`<span class="tag">${title(p)}</span><h1>${esc(p.n)}</h1>${winners.length?`<section class="champ"><span class="tag">${winners.length===1?'Toernooiwinnaar':'Gedeelde eerste plaats'}</span><h2>${winners.map(nameOf).join(' & ')}</h2></section>`:''}<h3>${winners.length?'Eindstand':'Tussenstand'}</h3><table><thead><tr><th>Speler<th>G<th>W<th>Legs<th>Saldo<th>Ptn</thead><tbody>${join(a,z=>`<tr><td>${nameOf(z.x)}<td>${z.g}<td>${z.w}<td>${z.l}–${z.b}<td>${diff(z)}<td>${2*z.w}</tr>`)}</tbody></table><p>2 punten per winst. Daarna legsaldo en onderlinge zeges. Bij volledige gelijkstand delen spelers de plek.</p>${poolReport(t,!!winners.length)}<h2>Wedstrijden</h2>${list}${btn('Toernooi verwijderen','removePool('+t+')','danger wide')}`,'pools()')}
 
+function tournamentData(t){
+  const players=db.t[t].p.map(id=>({id,rows:[],peak:0,played:0}))
+  let count=0
+  for(const m of db.m){
+    if(m.t!==t)continue
+    const r=state(m)
+    if(!r.done)continue
+    count++
+    m.p.forEach((id,i)=>{
+      const player=players.find(p=>p.id===id),rows=mine(r,i)
+      player.played++
+      player.rows.push(...rows)
+      player.peak=Math.max(player.peak,stats(rows).avg)
+    })
+  }
+  const scores=players.filter(p=>p.played).map(p=>{
+    const a=stats(p.rows)
+    return {...a,id:p.id,played:p.played,peak:p.peak,rate:a.attempts?a.hit/a.attempts:null}
+  })
+  function top(key){
+    const eligible=scores.filter(s=>Number.isFinite(s[key])&&(['peak','avg','rate'].includes(key)||s[key]>0))
+    if(!eligible.length)return null
+    const value=(key==='best'?Math.min:Math.max)(...eligible.map(s=>s[key]))
+    return {value,ids:eligible.filter(s=>s[key]===value).map(s=>s.id)}
+  }
+  return {count,scores,top}
+}
+function poolReport(t,complete){
+  const {count,scores,top}=tournamentData(t)
+  if(!count)return '<small>De toernooicijfers verschijnen na de eerste afgeronde partij.</small>'
+  const labels=[['peak','Beste wedstrijdgemiddelde',fmt],['avg','Beste toernooigemiddelde',fmt],
+    ['high','Hoogste finish',String],['best','Kortste leg',v=>v+' darts'],
+    ['max','Meeste 180’s',String],['rate','Beste checkout',v=>fmt(100*v)+'%']]
+  const tiles=join(labels,([key,label,format])=>{
+    const lead=top(key)
+    return `<div class="tile"><small>${label}</small><div class="recordValue">${lead?format(lead.value):'–'}</div>${lead?lead.ids.map(nameOf).join(' · '):''}</div>`
+  })
+  return `<details ${complete?'open':''}><summary>Toernooicijfers · ${count} van ${db.t[t].p.length*(db.t[t].p.length-1)/2} gespeeld</summary>
+  <div class="grid awards">${tiles}</div>
+  <h3>Per speler</h3><div style="overflow:auto"><table><thead><tr><th>Speler</th><th>Gem.</th><th>Uit</th><th>180’s</th><th>Dubbel</th></tr></thead>
+  <tbody>${join(scores.sort((a,b)=>b.avg-a.avg),s=>`<tr><td>${nameOf(s.id)}</td><td>${fmt(s.avg)}</td><td>${s.high||'–'}</td><td>${s.max}</td><td>${s.co}<small>${s.hit}/${s.attempts}</small></td></tr>`)}</tbody></table></div>
+  <p>Alleen afgeronde partijen in deze poule tellen mee. Het gemiddelde is per drie darts. Uit is de hoogste finish. Bij dubbel zie je ook het aantal rake pijlen en pogingen.</p></details>`
+}
