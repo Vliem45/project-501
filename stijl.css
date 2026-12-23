@@ -23,3 +23,90 @@ h1,.panel,.line span{overflow-wrap:anywhere}
 .trends input{padding:0;accent-color:var(--gold);margin:7px 0}
 #selectedGame b{white-space:nowrap;color:var(--gold)}
 @media(max-width:385px){.trends,.awards .tile{padding:9px}.trends select{font-size:13px}.awards .recordValue{font-size:18px}}
+
+/* Mobiel en geïnstalleerde webapp */
+html{background:#091915;-webkit-text-size-adjust:100%;color-scheme:dark}
+main{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+main.play{height:100vh;height:100dvh;max-height:1100px;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.play>*{min-width:0}
+.play .bar,.play .line{margin:0}
+.play header button,header .plain{min-width:44px;min-height:44px}
+.play .line{min-height:34px;flex-shrink:0}
+.play .turn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.play .line b{font-size:clamp(12px,3.8vw,18px);max-width:52%;text-align:right}
+.play .keys{min-height:184px;margin:0;border-radius:14px;overflow:hidden}
+.keys button{font-weight:700;touch-action:manipulation;user-select:none}
+.keys button:active{background:#315447}
+.play .entry{flex-shrink:0}
+.play .card{min-width:0;padding:clamp(9px,2vh,18px) clamp(8px,2.7vw,16px)}
+.play .stat{font-size:clamp(12px,3.4vw,16px)}
+.play .score{font-size:clamp(42px,min(15vw,9vh),92px)}
+.play .counter{white-space:nowrap}
+.play .avatar{flex:none}
+dialog{max-height:calc(100dvh - 38px);overflow:auto;overscroll-behavior:contain}
+dialog button{min-height:48px}
+button,input,select{touch-action:manipulation}
+#updateBox:empty{display:none}
+#manualStatus{margin-top:8px}
+#updateBox li{margin-bottom:5px}
+.play header b{font-size:clamp(14px,3.9vw,18px)}
+.trends select{font-size:16px}
+.trendPlot{touch-action:pan-y}
+@media(max-width:370px){
+main{padding-inline:10px}
+.play .avatar{display:none}
+.play .entry button{padding-inline:14px}
+.play .stat{font-size:11.5px}
+.play .counter{font-size:11px;padding:3px}
+.play .turn{font-size:16px}
+.trends select{padding-inline:2px}
+table{font-size:12px}
+.tile b{font-size:16px}
+.panel{padding:10px}
+}
+@media(max-height:700px){
+.play .card{padding:7px 9px}
+.play .score{font-size:clamp(38px,7.8vh,53px);line-height:1.13}
+.play .stat{line-height:1.4}
+.play .dots{margin:1px}
+.play .avatar{display:none}
+.play .line{min-height:25px}
+.play .turn{font-size:16px}
+.play .entry{padding-block:3px}
+.play .entry button{padding-block:10px}
+}
+@media(orientation:landscape) and (min-width:540px){
+main.play{max-width:1220px;max-height:900px;display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+.play header{grid-area:1/1/2/2}
+.play .cards{grid-area:2/1/3/2}
+.play .line{grid-area:3/1/4/2}
+.play .entry{grid-area:1/2/2/3;padding-left:13px}
+.play .entry button{padding:10px 14px}
+.play .keys{grid-area:2/2/4/3}
+.play .card{display:flex;flex-direction:column;justify-content:space-evenly;gap:2px;padding:clamp(8px,1.4vw,20px)}
+.play .card>.bar{width:100%}
+.play .score{font-size:min(10vw,16vh);line-height:1.1}
+.play .counter{font-size:clamp(12px,1.65vw,20px)}
+.play .stat{font-size:clamp(12px,1.85vw,21px)}
+.play .who,.play .turn{font-size:clamp(16px,2.3vw,27px)}
+.play .keys button{font-size:clamp(22px,5vh,42px)}
+.play .keys button:nth-child(10){font-size:clamp(13px,2vw,20px)}
+}
+@media(orientation:landscape) and (max-height:460px){
+main.play{gap:4px 8px}
+.play .entry button{font-size:14px;padding:10px}
+.play .entry small{font-size:11px}
+.play .card{padding:6px 8px}
+.play .score{font-size:min(9vw,14vh)}
+.play .stat{line-height:1.3}
+.play .line b{font-size:14px}
+dialog{padding:10px 16px}
+dialog h2,dialog h3,dialog p{margin:5px 0}
+dialog button{padding:10px;min-height:44px}
+}
+@media(orientation:landscape) and (max-width:730px){
+.play .entry small{font-size:0}
+.play .entry small:after{content:"Score";font-size:13px}
+.play .counter{font-size:10px}
+.play .stat{font-size:11px}
+}

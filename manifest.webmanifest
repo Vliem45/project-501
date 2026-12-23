@@ -1,0 +1,11 @@
+{
+  "name":"Project 501","short_name":"Project 501","lang":"nl-NL",
+  "description":"501 tellen, poules spelen en je dartstatistieken volgen.",
+  "id":"./","scope":"./","start_url":"./","display":"standalone",
+  "background_color":"#091915","theme_color":"#091915",
+  "icons":[
+    {"src":"icon192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icon512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

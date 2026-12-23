@@ -1,11 +1,26 @@
-const cacheName='project501-040'
-const files=['./','./index.html','./stijl.css?v=040',...['app','opslag','interface','spelregels','statistieken','scorebord','poules','spelers','ranglijsten','backup'].map(name=>'./'+name+'.js?v=040')]
-self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files))))
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
+'use strict'
+const release='0.5.0'
+const prefix='project501-'+self.registration.scope+'-'
+const cacheName=prefix+release
+const files=['./index.html','./manifest.webmanifest','./icon180.png','./icon192.png','./icon512.png','./stijl.css?v=050',...['app','opslag','interface','spelregels','statistieken','scorebord','poules','spelers','ranglijsten','mobiel','backup'].map(name=>'./'+name+'.js?v=050')]
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(cacheName)
+  await cache.addAll(files.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))
+  const html=await (await cache.match('./index.html')).text()
+  if(!html.includes('mobiel.js?v=050'))throw Error('Release nog niet compleet')
+})()))
+self.addEventListener('message',e=>{
+  if(e.data==='activate')e.waitUntil(self.skipWaiting())
+  if(e.data==='version')e.ports[0]?.postMessage(release)
+})
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key)
+  await self.clients.claim()
+})()))
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET'||!event.request.url.startsWith(self.registration.scope))return
-  event.respondWith(fetch(event.request).catch(async()=> {
-    const cache=await caches.open(cacheName)
-    return (await cache.match(event.request)) || (event.request.mode==='navigate' && await cache.match('./')) || Response.error()
-  }))
+  const req=event.request,base=self.registration.scope
+  if(req.method!=='GET'||!req.url.startsWith(base))return
+  const path=req.url.slice(base.length)
+  const target=req.mode==='navigate'&&['','index.html'].includes(path.split('?')[0])?'./index.html':'./'+path
+  if(files.includes(target))event.respondWith(caches.open(cacheName).then(async c=>(await c.match(target))||fetch(req)))
 })
