@@ -1,5 +1,5 @@
-const cacheName='project501-012'
-const files=['./','./index.html','./stijl.css?v=012',...['app','opslag','interface','spelregels','statistieken','scorebord','poules','spelers','ranglijsten','backup'].map(name=>'./'+name+'.js?v=012')]
+const cacheName='project501-020'
+const files=['./','./index.html','./stijl.css?v=020',...['app','opslag','interface','spelregels','statistieken','scorebord','poules','spelers','ranglijsten','backup'].map(name=>'./'+name+'.js?v=020')]
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files))))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',event=>{
