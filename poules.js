@@ -29,10 +29,10 @@ function tournamentData(t){
   }
   const scores=players.filter(p=>p.played).map(p=>{
     const a=stats(p.rows)
-    return {...a,id:p.id,played:p.played,peak:p.peak,rate:a.attempts?a.hit/a.attempts:null}
+    return {...a,id:p.id,played:p.played,peak:p.peak}
   })
   function top(key){
-    const eligible=scores.filter(s=>Number.isFinite(s[key])&&(['peak','avg','rate'].includes(key)||s[key]>0))
+    const eligible=scores.filter(s=>Number.isFinite(s[key])&&(['peak','avg'].includes(key)||s[key]>0))
     if(!eligible.length)return null
     const value=(key==='best'?Math.min:Math.max)(...eligible.map(s=>s[key]))
     return {value,ids:eligible.filter(s=>s[key]===value).map(s=>s.id)}
@@ -44,16 +44,16 @@ function poolReport(t,complete){
   if(!count)return '<small>De toernooicijfers verschijnen na de eerste afgeronde partij.</small>'
   const labels=[['peak','Beste wedstrijdgemiddelde',fmt],['avg','Beste toernooigemiddelde',fmt],
     ['high','Hoogste finish',String],['best','Kortste leg',v=>v+' darts'],
-    ['max','Meeste 180’s',String],['rate','Beste checkout',v=>fmt(100*v)+'%']]
+    ['max','Meeste 180’s',String]]
   const tiles=join(labels,([key,label,format])=>{
     const lead=top(key)
     return `<div class="tile"><small>${label}</small><div class="recordValue">${lead?format(lead.value):'–'}</div>${lead?lead.ids.map(nameOf).join(' · '):''}</div>`
   })
   return `<details ${complete?'open':''}><summary>Toernooicijfers · ${count} van ${poolTotal(db.t[t])} gespeeld</summary>
   <div class="grid awards">${tiles}</div>
-  <h3>Per speler</h3><div style="overflow:auto"><table><thead><tr><th>Speler</th><th>Gem.</th><th>Uit</th><th>180’s</th><th>Dubbel</th></tr></thead>
-  <tbody>${join(scores.sort((a,b)=>b.avg-a.avg),s=>`<tr><td>${nameOf(s.id)}</td><td>${fmt(s.avg)}</td><td>${s.high||'–'}</td><td>${s.max}</td><td>${s.co}<small>${s.hit}/${s.attempts}</small></td></tr>`)}</tbody></table></div>
-  <p>Alleen afgeronde partijen in deze poule tellen mee. Het gemiddelde is per drie darts. Uit is de hoogste finish. Bij dubbel zie je ook het aantal rake pijlen en pogingen.</p></details>`
+  <h3>Per speler</h3><div style="overflow:auto"><table><thead><tr><th>Speler</th><th>Gem.</th><th>Uit</th><th>180’s</th></tr></thead>
+  <tbody>${join(scores.sort((a,b)=>b.avg-a.avg),s=>`<tr><td>${nameOf(s.id)}</td><td>${fmt(s.avg)}</td><td>${s.high||'–'}</td><td>${s.max}</td></tr>`)}</tbody></table></div>
+  <p>Alleen afgeronde partijen in deze poule tellen mee. Het gemiddelde is per drie darts. Uit is de hoogste finish.</p></details>`
 }
 
 function poolFactor(pool){return pool.meetings===2?2:1}
