@@ -1,5 +1,5 @@
 'use strict'
-const currentVersion='2.0.0',browser=typeof window!=='undefined'
+const currentVersion='2.0.1',browser=typeof window!=='undefined'
 let lock=null,pendingLock=false,keepAwake=true,installEvent=null,deferredVersion='',available=null,registration=null,updating=false
 function setting(k,fallback=''){try{return localStorage.getItem('project501.'+k)||fallback}catch{return fallback}}
 function preference(k,v){try{localStorage.setItem('project501.'+k,v)}catch{}}
@@ -33,7 +33,7 @@ function appSettings(){
     <p>Op iPhone of iPad kies je in Safari via Delen voor ‘Zet op beginscherm’. Op Android open je het browsermenu en kies je ‘App installeren’ of ‘Toevoegen aan startscherm’.</p>
     <small>Maak vooraf een back-up. Open de app daarna via het icoon en controleer of je spelers er staan. Importeer zo nodig je back-up.</small></details>
     <details><summary>Versiegeschiedenis</summary>
-    <p>2.0.0 · Solo tegen twintig dartbots. Filter je prestaties per type tegenstander.</p><p>0.5.2 · Snellere finishregistratie zonder vragen over gemiste dubbels.</p><p>0.5.1 · Enkele competitie of thuis en uit met één gezamenlijke stand.</p><p>0.5.0 · Mobiel scorebord, beginschermicoon, scherm aanhouden en updatecontrole.</p>
+    <p>2.0.1 · Lokale database, opslagoverzicht en gecontroleerde JSON-import.</p><p>2.0.0 · Solo tegen twintig dartbots. Filter je prestaties per type tegenstander.</p><p>0.5.2 · Snellere finishregistratie zonder vragen over gemiste dubbels.</p><p>0.5.1 · Enkele competitie of thuis en uit met één gezamenlijke stand.</p><p>0.5.0 · Mobiel scorebord, beginschermicoon, scherm aanhouden en updatecontrole.</p>
     <p>0.4.0 · Toernooicijfers en grafieken.</p><p>0.2.0 · Wedstrijdbeheer en persoonlijke records.</p><p>0.1 · Lokale profielen en 501 met poules.</p></details></section>`
 }
 async function install501(){
@@ -96,6 +96,8 @@ async function checkRelease(force=false){
   finally{clearTimeout(timer)}
 }
 async function applyRelease(){
+  if(game>=0||updating||!available)return
+  if(typeof flushArchive==='function'&&!(await flushArchive()))return
   if(game>=0||updating||!available)return
   const el=$('#updateStatus'),box=$('#updateBox')
   updating=true;el.textContent='Update ophalen…'

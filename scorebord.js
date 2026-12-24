@@ -34,7 +34,7 @@ function display(){$('#digits').innerHTML=digits||'<small>Voer een score in</sma
 function press(n){if(n===-1)return undo(game);if(botBusy)return;if(n===-2)digits=digits.slice(0,-1);else if(digits.length<3)digits=String(+(digits+n));display()}
 document.addEventListener('keydown',e=>{if(game<0||dlg.open||e.altKey||e.ctrlKey||e.metaKey)return
 if(/^[0-9]$/.test(e.key))press(+e.key);else if(e.key==='Backspace')press(-2);else if(e.key==='Enter'){if(!e.repeat)send()}else return;e.preventDefault()})
-function undo(j){let m=db.m[j];if(solo(m))return undoSolo(j,m);if(m.a.length&&confirm('Laatste beurt van '+m.a.at(-1)[0]+' terugnemen?')){m.a.pop();save();play(j)}}
+function undo(j){let m=db.m[j];if(solo(m))return undoSolo(j,m);if(m.a.length&&confirm('Laatste beurt van '+m.a.at(-1)[0]+' terugnemen?')){m.a.pop();save(j);play(j)}}
 function send(){
   if(botBusy||!digits)return
   const n=+digits,r=state(db.m[game]),v=r.left[r.turn],route=routes[v]
@@ -47,7 +47,7 @@ function send(){
   commit(3)
 }
 // null means that double attempts were not recorded. Historical numbers are kept.
-function commit(d){db.m[game].a.push([+digits,d,null,Date.now(),0]);save();play(game)}
+function commit(d){db.m[game].a.push([+digits,d,null,Date.now(),0]);save(game);play(game)}
 function matchRow(m,j){let r=state(m);return line(pair(m)+'<small>'+tag(m)+' · '+(r.done?date(r.end):title(m))+'</small>',r.done?(m.s>1?r.sets:r.total).join('–'):(m.a.length||solo(m))?'Hervat':'Start',r.done?'result('+j+')':(m.a.length||solo(m))?'play('+j+')':'choose('+j+')')}
 function archive(){return db.m.map((m,j)=>({m,j,r:state(m)})).filter(a=>a.r.done).sort((a,b)=>b.r.end-a.r.end)}
 function historyList(){view('<h1>Historie</h1>'+ (join(archive(),({m,j})=>matchRow(m,j))||empty('Nog geen afgeronde partijen.')))}

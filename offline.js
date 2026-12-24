@@ -1,13 +1,13 @@
 'use strict'
-const release='2.0.0'
+const release='2.0.1'
 const prefix='project501-'+self.registration.scope+'-'
 const cacheName=prefix+release
-const files=['./index.html','./manifest.webmanifest','./icon180.png','./icon192.png','./icon512.png','./stijl.css?v=200',...['app','opslag','interface','spelregels','statistieken','dartbot','scorebord','poules','spelers','ranglijsten','mobiel','backup'].map(name=>'./'+name+'.js?v=200')]
+const files=['./index.html','./manifest.webmanifest','./icon180.png','./icon192.png','./icon512.png','./stijl.css?v=201',...['app','opslag','interface','spelregels','statistieken','dartbot','scorebord','poules','spelers','ranglijsten','mobiel','backup'].map(name=>'./'+name+'.js?v=201')]
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   await cache.addAll(files.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))
   const html=await (await cache.match('./index.html')).text()
-  if(!html.includes('mobiel.js?v=200'))throw Error('Release nog niet compleet')
+  if(!html.includes('mobiel.js?v=201'))throw Error('Release nog niet compleet')
 })()))
 self.addEventListener('message',e=>{
   if(e.data==='activate')e.waitUntil(self.skipWaiting())

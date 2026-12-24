@@ -76,7 +76,7 @@ function scheduleBot(j,m,r){
     if(dlg.open||document.hidden){botTimer=setTimeout(move,300);return}
     const [score,d,bust]=botVisit(r.left[1],-m.p[1])
     m.a.push([score,d,null,Date.now(),bust])
-    save();play(j)
+    save(j);play(j)
   }
   botTimer=setTimeout(move,m.delay*1000)
 }
@@ -84,5 +84,5 @@ function undoSolo(j,m){
   const pos=state(m).rows.findLastIndex(row=>row.i===0)
   if(pos<0)return
   if(!confirm('Je laatste beurt ('+m.a[pos][0]+') en alle daaropvolgende botbeurten terugnemen?'))return
-  stopBot();m.a.splice(pos);save();play(j)
+  stopBot();m.a.splice(pos);save(j);play(j)
 }
