@@ -16,7 +16,7 @@ function hidePlayer(i){
 }
 function renamePlayer(i){let n=prompt('Naam van de speler',db.p[i]||'')?.trim();if(!n)return;if(n.length>32||db.p.some((x,j)=>j!==i&&x.toLowerCase()===n.toLowerCase()))return alert('Kies een unieke naam van maximaal 32 tekens.');db.p[i<0?db.p.length:i]=n;save();people()}
 function playerData(i,opp=-1){
-  const games=archive().filter(({m})=>m.p.includes(i)&&(opp<0||m.p.includes(opp)))
+  const games=archive().filter(({m})=>m.p.includes(i)&&(opp===-1|| (opp===-101?!solo(m):opp===-102?solo(m):m.p.includes(opp))))
   let won=0,legs=0
   const best=[null,null,null,null],rows=[]
   function consider(index,value,time,j,leg=0){
@@ -48,7 +48,7 @@ function profile(i,opp=-1){
   const overview=[['Partijen gewonnen',won+' / '+n],['Winstpercentage',n?fmt(100*won/n)+'%':'–'],
     ['3-dartgemiddelde',n?fmt(a.avg):'–'],['Laatste '+Math.min(10,n)+' partijen',n?fmt(recent.avg):'–'],
     ['Eerste 9',a.f9],['Legs gewonnen',a.hit+' / '+legs],['Darts gegooid',a.darts]]
-  if(opp<0)overview.push(['Toernooien gewonnen¹',cups])
+  if(opp<0&&opp!==-102)overview.push(['Toernooien gewonnen¹',cups])
   const recordsHtml=join(['Wedstrijdgemiddelde','Leggemiddelde','Hoogste finish','Kortste leg'],(label,k)=>{
     const rec=best[k]
     if(!rec)return `<div class="line"><small>${label}</small>–</div>`
@@ -56,8 +56,8 @@ function profile(i,opp=-1){
     return btn(`<span>${label}<small>${date(time)} · tegen ${nameOf(m.p.find(id=>id!==i))}</small><small>${tag(m)}${leg?' · Leg '+leg:''}</small></span><b class="recordValue">${k<=1?fmt(value):value+(k===3?' darts':'')}</b>`,'result('+j+')','line')
   })
   view(`<div class="profileHead"><span class="tag">${hidden?'Archief':'Spelersprofiel'}</span><h1>${nameOf(i)}</h1></div>
-  <select aria-label="Tegenstander" onchange="profile(${i},+this.value)"><option value="-1">Alle tegenstanders</option>${join(db.p,(_,j)=>i===j?'':`<option value="${j}" ${j===opp?'selected':''}>Tegen ${nameOf(j)}</option>`)}</select>
-  <div class="panel">${metrics(overview)}<small>Gemiddelden per drie darts, gewogen naar het aantal darts.${opp<0?'<br>¹ Inclusief gedeelde eerste plaatsen.':''}</small></div>
+  <select aria-label="Tegenstander" onchange="profile(${i},+this.value)"><option value="-1">Alle tegenstanders</option><option value="-101" ${opp===-101?'selected':''}>Alleen spelers</option><option value="-102" ${opp===-102?'selected':''}>Alleen dartbots</option>${join(db.p,(_,j)=>i===j?'':`<option value="${j}" ${j===opp?'selected':''}>Tegen ${nameOf(j)}</option>`)}</select>
+  <div class="panel">${metrics(overview)}<small>Gemiddelden per drie darts, gewogen naar het aantal darts.${opp<0&&opp!==-102?'<br>¹ Inclusief gedeelde eerste plaatsen.':''}</small></div>
   <h2>${opp<0?'Persoonlijke records':'Beste prestaties tegen '+nameOf(opp)}</h2>${recordsHtml}
   ${trendPanel(games,i)}
   <h2>Scores per beurt</h2><div class="panel">${metrics(['60+','100+','140+','180'].map((l,k)=>[l,counts[k]]))}<small>Een 180 telt ook mee bij 60+, 100+ en 140+.</small></div>
