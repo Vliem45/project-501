@@ -13,15 +13,21 @@ function open501(){
     req.onsuccess=()=>resolve(req.result)
   })
 }
-function read501(){
+let recovery=null
+function read501(forRecovery=false){
   return new Promise((resolve,reject)=>{
     const tx=store501.transaction(['info','matches'],'readonly')
     const h=tx.objectStore('info').get('archive'),m=tx.objectStore('matches').getAll()
+    const keys=tx.objectStore("matches").getAllKeys()
     tx.onabort=()=>reject(tx.error)
     tx.oncomplete=()=>{
       const meta=h.result
       if(!meta&&!m.result.length)return resolve(null)
-      if(!meta||m.result.length!==meta.count)return reject(Error('Onvolledige database.'))
+      if(!meta||!Number.isSafeInteger(meta.revision)||meta.revision<0||
+         m.result.length!==meta.count||keys.result.some((key,i)=>key!==i)){
+        if(forRecovery)recovery={meta,keys:keys.result,rows:m.result}
+        return reject(Error('De gegevens van het archief en de opgeslagen partijen komen niet overeen.'))
+      }
       resolve({...meta,data:{...meta.header,m:m.result}})
     }
   })
@@ -29,7 +35,7 @@ function read501(){
 // One transaction keeps the revision, metadata and affected matches together.
 function write501(data,index,backupTime=exported){
   const {m,...header}=data
-  const expected=revision
+  const expected=revision,guard=recovery?.meta?.revision??expected
   return new Promise((resolve,reject)=>{
     const tx=store501.transaction(['info','matches'],'readwrite')
     const info=tx.objectStore('info'),matches=tx.objectStore('matches')
@@ -39,10 +45,12 @@ function write501(data,index,backupTime=exported){
     tx.oncomplete=()=>{revision=expected+1;exported=backupTime;resolve()}
     get.onsuccess=()=>{
       try{
-        if((get.result?.revision??0)!==expected)throw Error('Een ander venster heeft de gegevens veranderd.')
+        if(!Object.is(get.result?.revision??0,guard))throw Error('Een ander venster heeft de gegevens veranderd.')
         if(index==null){
           matches.clear()
           m.forEach((match,j)=>matches.put(match,j))
+        }else if(typeof index==='object'){
+          for(let j=index.from;j<m.length;j++)matches.put(m[j],j)
         }else if(index>=0)matches.put(m[index],index)
         const meta={revision:expected+1,header,count:m.length,started,exported:backupTime}
         info.put(meta,'archive')
@@ -59,11 +67,15 @@ function write501(data,index,backupTime=exported){
   })
 }
 function save(index){
+  invalidate501(index)
   if(!store501||failure)return
   const snapshot=JSON.parse(JSON.stringify(index==null?db:{...db,m:[]}))
   if(index!=null){
     snapshot.m.length=db.m.length
-    if(index>=0)snapshot.m[index]=JSON.parse(JSON.stringify(db.m[index]))
+    if(typeof index==='object'){
+      const added=JSON.parse(JSON.stringify(db.m.slice(index.from)))
+      added.forEach((v,k)=>snapshot.m[index.from+k]=v)
+    }else if(index>=0)snapshot.m[index]=JSON.parse(JSON.stringify(db.m[index]))
   }
   writing++
   pending=pending.then(()=>failure?undefined:write501(snapshot,index)).catch(e=>{
@@ -73,33 +85,57 @@ function save(index){
   }).finally(()=>writing--)
 }
 async function flushArchive(){await pending;return !failure}
+function legacy501(){
+  try{return localStorage.getItem(key)}catch{return null}
+}
+function recoveryScreen(reason,canRestore){
+  const legacy=legacy501()
+  root.innerHTML='<h2>Archief niet geopend</h2><p>'+esc(reason)+'</p>'+
+    '<p>Sluit andere vensters en probeer opnieuw. Er zijn geen resultaten gewist.</p>'+
+    btn('Opnieuw proberen','location.reload()','gold wide')+
+    (recovery?'<p>'+recovery.rows.length+' leesbare partijen. Bewaar eerst de ruwe gegevens. Deze kopie is voor reparatie en kan onvolledig zijn.</p>'+btn('Ruwe gegevens downloaden','rescueRaw()','wide'):'')+
+    (legacy!==null?'<p>De kopie van vóór de overstap kan verouderd zijn.</p>'+btn('Oude lokale kopie downloaden','rescueLegacy()','wide'):'')+
+    (canRestore?'<h3>Herstellen met JSON-back-up</h3><small>Controleer het voorbeeld vóór vervanging.</small><input type="file" accept=".json,application/json" onchange="restore(this.files[0]);this.value=\'\'">':'<p>Herstel is pas mogelijk zodra de lokale opslag weer toegankelijk is.</p>')
+}
+function rescueRaw(){
+  if(recovery)saveFile(new Blob([JSON.stringify(recovery)],{type:'application/json'}),'Project501-ruwe-gegevens.json')
+}
 async function init501(){
   root.innerHTML='<p>Lokale gegevens controleren…</p>'
-  let legacy=null
+  recovery=null
+  let readable=false
   try{
     store501=await open501()
     store501.onversionchange=()=>store501.close()
-    let current=await read501()
+    let current=await read501(true)
+    readable=true
     if(!current){
-      legacy=localStorage.getItem(key)
-      if(setting('migrated')==='yes'){
-        started=Date.now()
-        root.innerHTML='<h2>Archief ontbreekt</h2><p>Herstel je laatste JSON-back-up. Een eventuele oude lokale kopie kan verouderd zijn.</p><input type="file" accept=".json,application/json" onchange="restore(this.files[0]);this.value=null">'+(legacy?btn('Oude lokale kopie downloaden','rescueLegacy()','wide'):'')
-        return
-      }
-      const source=legacy===null?db:validate501(JSON.parse(legacy))
+      revision=0
       started=Date.now()
+      const legacy=localStorage.getItem(key)
+      if(setting('migrated')==='yes')return recoveryScreen('Archief ontbreekt.',true)
+      const source=legacy===null?db:validate501(JSON.parse(legacy),true)
       await write501(source,null,0)
-      current=await read501()
+      current=await read501(true)
       if(!current||!same501(source,current.data))throw Error('Migratiecontrole mislukt.')
-      preference('migrated','yes')
-      // Retain the original LocalStorage snapshot for recovery.
     }
     revision=current.revision;started=current.started;exported=current.exported
-    db=current.data
+    const data=current.data
+    try{
+      if(!(data.v===1&&Array.isArray(data.p)&&!data.p.length&&!data.m.length&&Array.isArray(data.t)&&!data.t.length))validate501(data,true)
+    }catch(error){
+      recovery={meta:{revision},header:{...data,m:undefined},rows:data.m}
+      throw error
+    }
+    db=data
+    preference('migrated','yes')
     home()
   }catch(e){
-    root.innerHTML='<h2>Archief niet geopend</h2><p>'+esc(e.message)+'</p><p>Sluit andere tabbladen en probeer opnieuw in de oorspronkelijke browser. Er worden geen nieuwe scores opgeslagen.</p>'+btn('Opnieuw proberen','location.reload()','gold wide')+(legacy?btn('Oude lokale kopie downloaden','rescueLegacy()','wide'):'')
+    if(recovery){
+      revision=Number.isSafeInteger(recovery.meta?.revision)?recovery.meta.revision:0
+      started=recovery.meta?.started||Date.now()
+    }
+    recoveryScreen(e.message,readable||!!recovery)
   }
 }
 function same501(a,b){

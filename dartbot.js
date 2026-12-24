@@ -42,21 +42,22 @@ function botVisit(start,level,rng=Math.random,sigma=spread[level-1]){
 
 // Negative opponent IDs label bot levels. They are never added to db.p.
 function solo(m){return m.p[1]<0}
-function botName(id){return 'Dartbot level '+(-id)}
+function botRange(n){const low=20+4*(n-1);return low+' – '+(low+5)}
+function botName(id){return 'Dartbot '+botRange(-id)}
 function botForm(ids){
   return `<label>Speler<select id="human">${join(ids,id=>`<option value="${id}">${nameOf(id)}</option>`)}</select></label>
   <div class="botPanel">
-    <div class="bar"><strong id="levelLabel">Dartbot level 8</strong><span class="botMark">501</span></div>
-    <input id="botLevel" type="range" min="1" max="20" value="8" step="1" aria-label="Dartbot level" oninput="showLevel(this.value)">
-    <div class="bar scale"><span>1</span><span>5</span><span>10</span><span>15</span><span>20</span></div>
+    <div class="bar"><strong>Dartbot</strong><span class="botMark">501</span></div>
+    <input id="botLevel" type="range" min="1" max="20" value="8" step="1" aria-label="Beoogd gemiddelde" aria-valuetext="48 – 53" oninput="showLevel(this.value)">
+    <div class="bar scale"><span>20 – 25</span><span>96 – 101</span></div>
     <small>Beoogd gemiddelde</small><output for="botLevel" id="targetAvg">48 – 53</output>
   </div>
   <label>Wachttijd voor de bot<select id="botDelay">${join(['Direct','1 seconde','2 seconden','3 seconden'],(label,i)=>`<option value="${i}" ${i===2?'selected':''}>${label}</option>`)}</select></label>`
 }
 function showLevel(value){
-  const level=Number(value),low=20+4*(level-1)
-  $('#levelLabel').textContent=botName(-level)
-  $('#targetAvg').textContent=low+' – '+(low+5)
+  const range=botRange(Number(value))
+  $('#botLevel').setAttribute?.('aria-valuetext',range)
+  $('#targetAvg').textContent=range
 }
 let botTimer=null,botBusy=false
 function stopBot(){

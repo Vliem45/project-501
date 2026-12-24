@@ -1,5 +1,5 @@
 'use strict'
-const currentVersion='2.0.1',browser=typeof window!=='undefined'
+const currentVersion='2.0.2',browser=typeof window!=='undefined'
 let lock=null,pendingLock=false,keepAwake=true,installEvent=null,deferredVersion='',available=null,registration=null,updating=false
 function setting(k,fallback=''){try{return localStorage.getItem('project501.'+k)||fallback}catch{return fallback}}
 function preference(k,v){try{localStorage.setItem('project501.'+k,v)}catch{}}
@@ -33,7 +33,7 @@ function appSettings(){
     <p>Op iPhone of iPad kies je in Safari via Delen voor ‘Zet op beginscherm’. Op Android open je het browsermenu en kies je ‘App installeren’ of ‘Toevoegen aan startscherm’.</p>
     <small>Maak vooraf een back-up. Open de app daarna via het icoon en controleer of je spelers er staan. Importeer zo nodig je back-up.</small></details>
     <details><summary>Versiegeschiedenis</summary>
-    <p>2.0.1 · Lokale database, opslagoverzicht en gecontroleerde JSON-import.</p><p>2.0.0 · Solo tegen twintig dartbots. Filter je prestaties per type tegenstander.</p><p>0.5.2 · Snellere finishregistratie zonder vragen over gemiste dubbels.</p><p>0.5.1 · Enkele competitie of thuis en uit met één gezamenlijke stand.</p><p>0.5.0 · Mobiel scorebord, beginschermicoon, scherm aanhouden en updatecontrole.</p>
+    <p>2.0.2 · Archiefherstel, strengere importcontrole, offline controle en 25 partijen per pagina.</p><p>2.0.1 · Lokale database, opslagoverzicht en gecontroleerde JSON-import.</p><p>2.0.0 · Solo tegen twintig dartbots. Filter je prestaties per type tegenstander.</p><p>0.5.2 · Snellere finishregistratie zonder vragen over gemiste dubbels.</p><p>0.5.1 · Enkele competitie of thuis en uit met één gezamenlijke stand.</p><p>0.5.0 · Mobiel scorebord, beginschermicoon, scherm aanhouden en updatecontrole.</p>
     <p>0.4.0 · Toernooicijfers en grafieken.</p><p>0.2.0 · Wedstrijdbeheer en persoonlijke records.</p><p>0.1 · Lokale profielen en 501 met poules.</p></details></section>`
 }
 async function install501(){
@@ -61,19 +61,27 @@ function postpone(){
   deferredVersion=available.version;preference('later',deferredVersion)
   $('#updateBox').innerHTML=''
 }
-function workerVersion(worker){
+function askWorker(worker,question,timeout){
   return new Promise(resolve=>{
-    if(!worker)return resolve('')
-    const channel=new MessageChannel(),done=v=>{channel.port1.close();resolve(v)}
+    if(!worker)return resolve(null)
+    const channel=new MessageChannel()
+    function done(value){clearTimeout(timer);channel.port1.close();resolve(value)}
+    const timer=setTimeout(()=>done(null),timeout)
     channel.port1.onmessage=e=>done(e.data)
-    setTimeout(()=>done(''),1500)
-    worker.postMessage('version',[channel.port2])
+    try{worker.postMessage(question,[channel.port2])}catch{done(null)}
   })
 }
+function workerVersion(worker){return askWorker(worker,'version',1500)}
+let offlineRequest=0
 async function offlineInfo(){
   const el=$('#offlineState');if(!el)return
-  const version=await workerVersion(registration?.active)
-  el.textContent=version===currentVersion?' · Offline gereed':registration?.waiting?' · Update klaar':' · Offline nog niet bevestigd'
+  const serial=++offlineRequest,worker=registration?.active
+  el.textContent=' · Offline controleren…'
+  const result=await askWorker(worker,'offline',8000)
+  if(serial!==offlineRequest)return
+  el.textContent=result?.release===currentVersion?
+    (result.ready?' · Offline gereed':' · Offline onvolledig. Controleer online opnieuw.'):
+    registration?.waiting?' · Update klaar':' · Offline nog niet bevestigd'
 }
 async function checkRelease(force=false){
   if(!browser||game>=0)return
@@ -122,6 +130,7 @@ if(browser){
   keepAwake=setting('awake')!=='off';deferredVersion=setting('later')
   document.addEventListener('visibilitychange',syncScreen)
   window.addEventListener('pageshow',syncScreen)
+  window.addEventListener('online',()=>{if(game<0)offlineInfo()})
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault();installEvent=e
     if($('#installAction'))$('#installAction').innerHTML=btn('App installeren','install501()','gold wide')

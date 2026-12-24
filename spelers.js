@@ -12,9 +12,9 @@ function hidePlayer(i){
     if(!confirm(db.p[i]+' archiveren? Eerdere resultaten en bestaande wedstrijden blijven beschikbaar.'))return
     hidden.add(i)
   }
-  db.hidden=[...hidden];save();people()
+  db.hidden=[...hidden];save(-1);people()
 }
-function renamePlayer(i){let n=prompt('Naam van de speler',db.p[i]||'')?.trim();if(!n)return;if(n.length>32||db.p.some((x,j)=>j!==i&&x.toLowerCase()===n.toLowerCase()))return alert('Kies een unieke naam van maximaal 32 tekens.');db.p[i<0?db.p.length:i]=n;save();people()}
+function renamePlayer(i){let n=prompt('Naam van de speler',db.p[i]||'')?.trim();if(!n)return;if(n.length>32||db.p.some((x,j)=>j!==i&&x.toLowerCase()===n.toLowerCase()))return alert('Kies een unieke naam van maximaal 32 tekens.');db.p[i<0?db.p.length:i]=n;save(-1);people()}
 function playerData(i,opp=-1){
   const games=archive().filter(({m})=>m.p.includes(i)&&(opp===-1|| (opp===-101?!solo(m):opp===-102?solo(m):m.p.includes(opp))))
   let won=0,legs=0
@@ -61,11 +61,16 @@ function profile(i,opp=-1){
   <h2>${opp<0?'Persoonlijke records':'Beste prestaties tegen '+nameOf(opp)}</h2>${recordsHtml}
   ${trendPanel(games,i)}
   <h2>Scores per beurt</h2><div class="panel">${metrics(['60+','100+','140+','180'].map((l,k)=>[l,counts[k]]))}<small>Een 180 telt ook mee bij 60+, 100+ en 140+.</small></div>
-  <h2>Wedstrijden</h2>${join(games,({m,j})=>matchRow(m,j))||empty('Nog geen afgeronde partijen.')}
+  <h2>Wedstrijden</h2><div id="profileMatches">${matchPage(games,1,true)}</div>
   <details><summary>Profiel beheren</summary>${btn('Naam wijzigen','renamePlayer('+i+')','plain') }${btn(hidden?'Opnieuw activeren':'Archiveren','hidePlayer('+i+')','plain')}</details>`,'people()')
 }
 
 let trendPlayer,trendGames=[],chartPoints=[]
+function profilePage(number){
+  const list=$('#profileMatches')
+  list.innerHTML=matchPage(trendGames,number,true)
+  list.scrollIntoView?.({block:'start'})
+}
 function trendPanel(games,i){
   trendPlayer=i;trendGames=games
   return `<section class="panel trends"><h2>Ontwikkeling</h2>

@@ -1,1 +1,1 @@
-{"version":"2.0.1","changes":["Automatische overstap naar IndexedDB met controle van je bestaande historie.","JSON-back-up downloaden of delen en vóór herstel de inhoud bekijken.","Opslagoverzicht en een stille herinnering na 30 dagen."]}
+{"version":"2.0.2","changes":["Herstel en beheer van lokale kopieën, met extra controle bij import.","Controle en herstel van offline bestanden.","Sneller opslaan en maximaal 25 uitslagen per historiepagina.","Dartbot met alleen het beoogde gemiddelde."]}

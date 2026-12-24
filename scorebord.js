@@ -19,11 +19,11 @@ if(!pool){let p=[+$('#p0').value,+$('#p1').value];if(p[0]===p[1])return alert('K
 let p=[...document.querySelectorAll('input:checked')].map(e=>+e.value),n=$('#pn').value.trim()
 if(!n||p.length<2)return alert('Vul de naam in en kies minstens twee spelers.')
 const meetings=$('#meetings').value==='2'?2:1
-const t=db.t.push({p,n,l,s,meetings})-1
+const start=db.m.length,t=db.t.push({p,n,l,s,meetings})-1
 for(const fixture of schedule(p,meetings))db.m.push({...fixture,t,l,s,a:[]})
-save();poolView(t)}
+save({from:start});poolView(t)}
 function choose(j){let m=j<0?draft:db.m[j];modal('<h2>Wie begint?</h2>'+join(m.p,(x,i)=>btn(nameOf(x),'begin('+j+','+i+')','gold wide'))+'<p>Daarna om en om, ook over de setgrens.</p>')}
-function begin(j,i){if(j<0){j=db.m.findIndex(m=>m.t==null&&!m.a.length&&!solo(m));if(j<0)j=db.m.push(draft)-1;else db.m[j]=draft}db.m[j].first=i;save();page=0;play(j)}
+function begin(j,i){if(j<0){j=db.m.findIndex(m=>m.t==null&&!m.a.length&&!solo(m));if(j<0)j=db.m.push(draft)-1;else db.m[j]=draft}db.m[j].first=i;save(j);page=0;play(j)}
 function play(j){let m=db.m[j],r=state(m);if(r.done)return result(j)
 digits='';let i=r.turn,v=r.left[i],last=r.rows.at(-1)
 view(`<header class="bar">${btn('←',m.t==null?'home()':'poolView('+m.t+')','plain')}<b>${title(m)}<small>501 · Double-out · Leg ${r.log.length+1}</small></b>${btn('•••','matchMenu()','plain')}</header><div class="cards">${join(m.p,(x,k)=>{
@@ -48,12 +48,40 @@ function send(){
 }
 // null means that double attempts were not recorded. Historical numbers are kept.
 function commit(d){db.m[game].a.push([+digits,d,null,Date.now(),0]);save(game);play(game)}
-function matchRow(m,j){let r=state(m);return line(pair(m)+'<small>'+tag(m)+' · '+(r.done?date(r.end):title(m))+'</small>',r.done?(m.s>1?r.sets:r.total).join('–'):(m.a.length||solo(m))?'Hervat':'Start',r.done?'result('+j+')':(m.a.length||solo(m))?'play('+j+')':'choose('+j+')')}
+function matchRow(m,j,r=state(m),back=''){return line(pair(m)+'<small>'+tag(m)+' · '+(r.done?date(r.end):title(m))+'</small>',r.done?(m.s>1?r.sets:r.total).join('–'):(m.a.length||solo(m))?'Hervat':'Start',r.done?'result('+j+back+')':(m.a.length||solo(m))?'play('+j+')':'choose('+j+')')}
 function archive(){return db.m.map((m,j)=>({m,j,r:state(m)})).filter(a=>a.r.done).sort((a,b)=>b.r.end-a.r.end)}
-function historyList(){view('<h1>Historie</h1>'+ (join(archive(),({m,j})=>matchRow(m,j))||empty('Nog geen afgeronde partijen.')))}
+// Keep just the final score per match. Invalidate on every change.
+const summaries=new WeakMap()
+let historyIndex=null
+function invalidate501(index){
+  if(index===-1)return
+  historyIndex=null
+  if(Number.isInteger(index))summaries.delete(db.m[index])
+}
+function brief501(m){
+  if(!summaries.has(m)){
+    const {done,end,total,sets}=state(m)
+    summaries.set(m,{done,end,total,sets})
+  }
+  return summaries.get(m)
+}
+function historyList(number=1){
+  if(historyIndex?.source!==db.m){
+    const rows=db.m.map((m,j)=>({m,j,r:brief501(m)})).filter(a=>a.r.done).sort((a,b)=>b.r.end-a.r.end)
+    historyIndex={source:db.m,rows}
+  }
+  view('<h1>Historie</h1>'+matchPage(historyIndex.rows,number))
+}
+function matchPage(rows,number,profileMode=false){
+  const go=profileMode?'profilePage':'historyList'
+  const pages=Math.ceil(rows.length/25)
+  const current=Math.max(1,Math.min(number,pages)),start=(current-1)*25
+  const nav=pages>1?'<div class="bar">'+(current>1?btn('← Vorige',go+'('+(current-1)+')','plain'):'<span></span>')+'<small>'+current+' / '+pages+'</small>'+(current<pages?btn('Volgende →',go+'('+(current+1)+')','plain'):'<span></span>')+'</div>':''
+  return nav+(join(rows.slice(start,start+25),({m,j,r})=>matchRow(m,j,r,profileMode?'':','+current))||empty('Nog geen afgeronde partijen.'))+nav
+}
 function metrics(a){return `<div class="grid">${join(a,([l,v])=>`<div><small>${l}</small><b class="big">${v}</b></div>`)}</div>`}
-function result(j){let m=db.m[j],r=state(m)
-view(`<span class="tag">${tag(m)} · ${date(r.end)}</span><h1>${nameOf(m.p[r.w])} wint!</h1><h2>${pair(m)} · ${(m.s>1?r.sets:r.total).join('–')}</h2><p>${title(m)} · ${r.total.join('–')} legs</p>${m.t==null?btn('Opnieuw spelen','rematch('+j+')','gold wide')+'<div class="grid actions">'+btn('Nieuwe wedstrijd','setup()')+btn('Hoofdmenu','home()')+'</div>':btn('Terug naar poule','poolView('+m.t+')','gold wide')}<div class="${solo(m)?'soloResult':'grid'}">${join(m.p,(x,i)=>{if(x<0)return "";let a=stats(mine(r,i));return `<div class="panel"><b>${nameOf(x)}</b><div class="big">${fmt(a.avg)}</div><small>3-dartgemiddelde</small><p>Eerste 9 · ${a.f9}<br>Finish · ${a.high||'–'}<br>180’s · ${a.max}<br>Darts · ${a.darts}</p></div>`})}</div>${join(r.log,(a,k)=>`<details><summary>Leg ${k+1} · ${nameOf(m.p[a.at(-1).i])} · ${a.at(-1).pts} uit</summary>${join(a,x=>`<div class="line">${nameOf(m.p[x.i])}<b>${x.bust?'Bust':x.pts} · ${x.d}d</b></div>`)}</details>`)}<div class="actions">${btn('Laatste beurt corrigeren','undo('+j+')','plain')}${btn(m.t==null?'Wedstrijd verwijderen':'Uitslag wissen','removeMatch('+j+')','danger')}</div>`,m.t==null?'historyList()':'poolView('+m.t+')')}
+function result(j,origin){let m=db.m[j],r=state(m)
+view(`<span class="tag">${tag(m)} · ${date(r.end)}</span><h1>${nameOf(m.p[r.w])} wint!</h1><h2>${pair(m)} · ${(m.s>1?r.sets:r.total).join('–')}</h2><p>${title(m)} · ${r.total.join('–')} legs</p>${m.t==null?btn('Opnieuw spelen','rematch('+j+')','gold wide')+'<div class="grid actions">'+btn('Nieuwe wedstrijd','setup()')+btn('Hoofdmenu','home()')+'</div>':btn('Terug naar poule','poolView('+m.t+')','gold wide')}<div class="${solo(m)?'soloResult':'grid'}">${join(m.p,(x,i)=>{if(x<0)return "";let a=stats(mine(r,i));return `<div class="panel"><b>${nameOf(x)}</b><div class="big">${fmt(a.avg)}</div><small>3-dartgemiddelde</small><p>Eerste 9 · ${a.f9}<br>Finish · ${a.high||'–'}<br>180’s · ${a.max}<br>Darts · ${a.darts}</p></div>`})}</div>${join(r.log,(a,k)=>`<details><summary>Leg ${k+1} · ${nameOf(m.p[a.at(-1).i])} · ${a.at(-1).pts} uit</summary>${join(a,x=>`<div class="line">${nameOf(m.p[x.i])}<b>${x.bust?'Bust':x.pts} · ${x.d}d</b></div>`)}</details>`)}<div class="actions">${btn('Laatste beurt corrigeren','undo('+j+')','plain')}${btn(m.t==null?'Wedstrijd verwijderen':'Uitslag wissen','removeMatch('+j+')','danger')}</div>`,origin?'historyList('+origin+')':m.t==null?'historyList()':'poolView('+m.t+')')}
 function matchMenu(){
   modal('<h2>Wedstrijd</h2>'+screenInfo()+btn('Volledig scherm','dlg.close();full()','wide')+
     btn('Pauzeren','home()','wide')+btn('Wedstrijd afbreken','removeMatch(game)','danger wide'))
@@ -69,7 +97,7 @@ function removeMatch(j){
   const label=m.p.map(i=>i<0?botName(i):db.p[i]).join(' – ')
   if(!confirm(label+'\n'+(pool?'Alle beurten wissen en de partij opnieuw openzetten in de poule?':'Deze wedstrijd met alle beurten definitief verwijderen?')))return
   if(pool){m.a=[];delete m.first}else db.m.splice(j,1)
-  save()
+  save(pool?j:undefined)
   pool?poolView(m.t):home()
 }
 function removePool(t){
